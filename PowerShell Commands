@@ -1,0 +1,57 @@
+Network Reconnaissance & Monitoring
+
+# Active network connections and listening ports
+Get-NetTCPConnection | Where-Object {$_.State -eq "Established"}
+Get-NetUDPEndpoint
+
+# DNS cache (good for detecting C2 domains)
+Get-DnsClientCache | Select-Object Entry, Data
+
+# ARP cache (detecting lateral movement)
+Get-NetNeighbor
+
+Process & Service Analysis
+
+# Suspicious processes with network connections
+Get-Process | Where-Object {$_.Modules.ModuleName -contains "ws2_32.dll"} | Select-Object Name, Id, Path
+
+# Services running from unusual locations
+Get-WmiObject Win32_Service | Where-Object {$_.PathName -notmatch "C:\\Windows"} | Select-Object Name, PathName, State
+
+# Parent-child process relationships
+Get-CimInstance Win32_Process | Select-Object ProcessId, ParentProcessId, Name, CommandLine
+
+Event Log Analysis
+
+# Failed logon attempts (brute force detection)
+Get-WinEvent -FilterHashtable @{LogName='Security'; ID=4625} -MaxEvents 100
+
+# PowerShell script block logging
+Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-PowerShell/Operational'; ID=4104}
+
+# New service installations
+Get-WinEvent -FilterHashtable @{LogName='System'; ID=7045}
+
+Persistence Mechanisms
+
+# Scheduled tasks
+Get-ScheduledTask | Where-Object {$_.State -eq "Ready"} | Select-Object TaskName, TaskPath, Actions
+
+# Startup items
+Get-CimInstance Win32_StartupCommand | Select-Object Name, Command, Location, User
+
+# Registry run keys
+Get-ItemProperty -Path "HKLM:\Software\Microsoft\Windows\CurrentVersion\Run"
+
+File System IOCs
+
+# Recently modified files in system directories
+Get-ChildItem C:\Windows\System32 -Recurse -ErrorAction SilentlyContinue | Where-Object {$_.LastWriteTime -gt (Get-Date).AddDays(-7)}
+
+# Alternate Data Streams (common hiding technique)
+Get-ChildItem -Recurse | ForEach-Object {Get-Item $_.FullName -Stream *} | Where-Object {$_.Stream -ne ':$DATA'}
+
+# Unsigned executables
+Get-ChildItem -Path C:\Users -Include *.exe -Recurse | Get-AuthenticodeSignature | Where-Object {$_.Status -ne 'Valid'}
+
+
