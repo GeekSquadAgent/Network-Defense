@@ -1,0 +1,112 @@
+Network Reconnaissance & Monitoring
+
+# Active network connections
+netstat -tunapl  # or ss -tunapl (modern alternative)
+ss -tunap | grep ESTABLISHED
+
+# DNS queries/cache (varies by resolver)
+journalctl -u systemd-resolved | grep -i query
+cat /etc/resolv.conf
+
+# ARP cache
+ip neigh show
+arp -a
+
+Process & Service Analysis
+
+# Processes with network connections
+lsof -i -P -n | grep LISTEN
+lsof -i -P -n | grep ESTABLISHED
+
+# Services and their status
+systemctl list-units --type=service --state=running
+systemctl list-unit-files | grep enabled
+
+# Process tree with full command lines
+ps auxf
+pstree -p -a
+
+# Processes by a specific user (detecting privilege escalation)
+ps -u root -U root u
+
+Log Analysis
+
+# Failed SSH login attempts
+grep "Failed password" /var/log/auth.log | tail -20
+journalctl _COMM=sshd | grep -i failed
+
+# Sudo usage (privilege escalation detection)
+grep sudo /var/log/auth.log
+journalctl | grep sudo
+
+# Recent systemd service changes
+journalctl -u <service-name> --since "1 hour ago"
+
+# Last logins
+last -a
+lastlog
+
+Persistence Mechanisms
+
+# Cron jobs (all users)
+for user in $(cut -f1 -d: /etc/passwd); do echo $user; crontab -u $user -l 2>/dev/null; done
+cat /etc/crontab
+ls -la /etc/cron.*
+
+# Systemd timers (scheduled tasks)
+systemctl list-timers --all
+
+# Startup scripts
+ls -la /etc/init.d/
+systemctl list-unit-files --type=service
+
+# User bashrc files (command aliasing attacks)
+find /home -name ".bashrc" -o -name ".bash_profile" | xargs grep -H alias
+
+File System IOC's
+
+# Recently modified files in system directories
+find /usr/bin /usr/sbin /bin /sbin -type f -mtime -7 -ls
+
+# SUID/SGID binaries (privilege escalation vectors)
+find / -perm -4000 -type f 2>/dev/null
+find / -perm -2000 -type f 2>/dev/null
+
+# Unusual files in /tmp or /dev/shm
+find /tmp /dev/shm -type f -ls
+
+# Hidden files in unusual places
+find / -name ".*" -type f ! -path "/home/*" ! -path "/root/*" 2>/dev/null
+
+# World-writable files
+find / -perm -002 -type f 2>/dev/null
+
+Advanced Network Defense
+
+# Capture network traffic for analysis
+tcpdump -i any -w capture.pcap 'port 443 or port 80'
+
+# Monitor real-time connections
+watch -n 1 'ss -tunap'
+
+# Check for promiscuous mode (sniffing detection)
+ip link | grep PROMISC
+
+# Firewall rules
+iptables -L -n -v
+nft list ruleset  # for nftables
+
+Memory & System Analysis
+
+# Loaded kernel modules (rootkit detection)
+lsmod
+cat /proc/modules
+
+# Open file descriptors by process
+lsof -p <PID>
+
+# Deleted but still running executables (malware evasion technique)
+ls -la /proc/*/exe 2>/dev/null | grep deleted
+
+# Memory map of running process
+cat /proc/<PID>/maps
