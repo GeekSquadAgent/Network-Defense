@@ -2,7 +2,6 @@ Network Reconnaissance & Monitoring
 
 # Active network connections and listening ports
 Get-NetTCPConnection | Where-Object {$_.State -eq "Established"}
-Get-NetUDPEndpoint
 
 # DNS cache (good for detecting C2 domains)
 Get-DnsClientCache | Select-Object Entry, Data
